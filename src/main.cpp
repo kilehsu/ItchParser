@@ -35,11 +35,11 @@ int main() {
     std::cout << add_order_message << std::endl;
 
     ITCH::MappedFile file{TEST_DATA_DIR};
-    std::array<char, 128> contents;
 
-    std::memcpy(contents.data(), file.data(), file.size());
-
-    std::cout << "contents: " << std::string_view{contents.data(), file.size()}
+    std::cout << "contents: "
+              << std::string_view{reinterpret_cast<const char*>(
+                                      file.data().data()),
+                                  file.size()}
               << std::endl;
 
     return 0;

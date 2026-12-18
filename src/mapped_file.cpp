@@ -7,6 +7,16 @@
 #include <unistd.h>
 
 namespace ITCH {
+
+void MappedFile::release() noexcept {
+    if (data_ != nullptr && size_ > 0) {
+        munmap(data_, size_);
+    }
+
+    data_ = nullptr;
+    size_ = 0;
+}
+
 MappedFile::MappedFile(const std::string& path) {
     const int fd = open(path.c_str(), O_RDONLY);
 
@@ -44,9 +54,22 @@ MappedFile::MappedFile(const std::string& path) {
     close(fd);
 }
 
-MappedFile::~MappedFile() {
-    if (size_ != 0) {
-        munmap(data_, size_);
+MappedFile::MappedFile(MappedFile&& other) noexcept
+    : data_(std::exchange(other.data_, nullptr)),
+      size_(std::exchange(other.size_, 0)) {}
+
+MappedFile& MappedFile::operator=(MappedFile&& other) noexcept {
+    if (this == &other) {
+        return *this;
     }
+
+    release();
+
+    data_ = std::exchange(other.data_, nullptr);
+    size_ = std::exchange(other.size_, 0);
+
+    return *this;
 }
+
+MappedFile::~MappedFile() { release(); }
 } // namespace ITCH

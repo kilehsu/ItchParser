@@ -3,18 +3,26 @@
 #ifndef ITCHPARSER_MAPPED_FILE_HPP
 #define ITCHPARSER_MAPPED_FILE_HPP
 #include <cstddef>
+#include <span>
 #include <string>
 namespace ITCH {
 struct MappedFile {
 private:
     void* data_;
     std::size_t size_;
+    void release() noexcept;
 
 public:
-    MappedFile(const std::string& path);
+    explicit MappedFile(const std::string& path);
+    MappedFile(const MappedFile&) = delete;
+    MappedFile& operator=(const MappedFile&) = delete;
+    MappedFile(MappedFile&&) noexcept;
+    MappedFile& operator=(MappedFile&&) noexcept;
     ~MappedFile();
 
-    void* data() const { return data_; }
+    std::span<const std::byte> data() const {
+        return std::span{static_cast<const std::byte*>(data_), size_};
+    }
     std::size_t size() const { return size_; }
 };
 } // namespace ITCH

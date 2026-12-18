@@ -51,6 +51,11 @@ add_executable(parser_test tests/parser_test.cpp)
 
 target_link_libraries(parser_test PRIVATE itch GTest::gtest_main)
 
+add_executable(mapped_file_test tests/mapped_file_test.cpp)
+
+target_link_libraries(mapped_file_test PRIVATE itch GTest::gtest_main)
+
 include(GoogleTest)
 gtest_discover_tests(util_test)
 gtest_discover_tests(parser_test)
+gtest_discover_tests(mapped_file_test)
