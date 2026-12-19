@@ -36,7 +36,7 @@ target_sources(itch
 
 target_link_libraries(ItchParser PRIVATE itch)
 
-target_compile_definitions(ItchParser PRIVATE TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/src/data.txt")
+target_compile_definitions(ItchParser PRIVATE TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/data")
 
 add_executable(run_bench src/benchmark/bench.cpp)
 target_link_libraries(run_bench PRIVATE itch benchmark::benchmark_main)

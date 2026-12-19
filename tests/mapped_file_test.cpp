@@ -105,3 +105,40 @@ TEST_F(MappedFileTest, MoveConstructor) {
     EXPECT_EQ(mapped_file.size(), 0);
     EXPECT_EQ(mapped_file_new.size(), file_data.size());
 }
+
+TEST_F(MappedFileTest, MoveAssignment) {
+    write_data(file_data);
+
+    ITCH::MappedFile a{path_};
+    ITCH::MappedFile b{path_};
+
+    const auto a_prev_addr = a.data().data();
+    const auto b_prev_addr = b.data().data();
+
+    EXPECT_NE(a_prev_addr, b_prev_addr);
+
+    b = std::move(a);
+
+    EXPECT_EQ(b.data().data(), a_prev_addr);
+    EXPECT_NE(b.data().data(), b_prev_addr);
+
+    EXPECT_EQ(a.data().data(), nullptr);
+    EXPECT_EQ(a.size(), 0);
+
+    EXPECT_EQ(b.size(), file_data.size());
+    EXPECT_TRUE(std::ranges::equal(b.data(), file_data));
+}
+
+TEST_F(MappedFileTest, SelfMoveAssignment) {
+    write_data(file_data);
+
+    ITCH::MappedFile a{path_};
+    const auto prev_addr = a.data().data();
+    const auto prev_size = a.size();
+
+    a = std::move(a);
+
+    EXPECT_EQ(a.data().data(), prev_addr);
+    EXPECT_EQ(a.size(), prev_size);
+    EXPECT_TRUE(std::ranges::equal(a.data(), file_data));
+}
