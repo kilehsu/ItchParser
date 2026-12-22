@@ -1,11 +1,25 @@
 #include "itch/mapped_file.hpp"
+#include "itch/utils.hpp"
 
+#include <chrono>
 #include <cstddef>
 #include <iostream>
+#include <itch/message_reader.hpp>
 #include <itch/messages.hpp>
 #include <itch/parser.hpp>
-int main() {
 
+static auto read_span(const ITCH::MessageReader& reader,
+                      const std::span<const std::byte> data) {
+    const auto msg_type = ITCH::read_be<uint8_t>(data.subspan(0, 1).data());
+
+    // std::cout << "message type: " << msg_type << "\n";
+    // std::cout << "offset: " << reader.offset() << "\n";
+    // std::cout << "successful read! of " << data.size_bytes() << "bytes.\n";
+
+    return msg_type;
+}
+
+int main() {
     constexpr std::byte raw_message[] = {
         std::byte{0x41},
 
@@ -33,6 +47,57 @@ int main() {
     const auto add_order_message = ITCH::Parser::parse_add_order(raw_message);
 
     std::cout << add_order_message << std::endl;
+
+    const ITCH::MappedFile file{TEST_DATA_DIR "/12302019.NASDAQ_ITCH50"};
+
+    ITCH::MessageReader reader{file.data()};
+
+    std::array<uint64_t, 256> message_types{};
+
+    auto data = reader.next();
+    const auto start = std::chrono::steady_clock::now();
+    while (data.has_value()) {
+        if (data->size_bytes() == 0) {
+            std::cout << "reached EOF\n";
+            break;
+        }
+        ++message_types[read_span(reader, data.value())];
+        data = reader.next();
+    }
+
+    if (!data.has_value()) {
+        using ITCH::MessageReader;
+        using ReadError = MessageReader::ReadError;
+
+        switch (data.error()) {
+        case ReadError::TruncatedLengthPrefix:
+            std::cout << "truncated length prefix\n";
+            break;
+        case ReadError::InvalidMessageLength:
+            std::cout << "invalid msg length\n";
+            break;
+        case ReadError::TruncatedPayload:
+            std::cout << "invalid msg length\n";
+            break;
+        default:
+            std::cout << "unknown error";
+            break;
+        }
+    }
+    const auto end = std::chrono::steady_clock::now();
+
+    for (size_t i = 0; i < message_types.size(); ++i) {
+        if (message_types[i] == 0)
+            continue;
+
+        std::cout << "msg type: " << static_cast<char>(i)
+                  << ", count: " << message_types[i] << '\n';
+    }
+
+    const auto ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
+
+    std::cout << "duration: " << ms.count() << "ms\n";
 
     return 0;
 }

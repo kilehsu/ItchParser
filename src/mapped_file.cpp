@@ -51,6 +51,15 @@ MappedFile::MappedFile(const std::string& path) {
         throw std::system_error(err, std::generic_category(), "mmap failed");
     }
 
+    auto advise_res = madvise(data_, size_, MADV_SEQUENTIAL);
+
+    if (advise_res != 0) {
+        const int err = errno;
+        close(fd);
+
+        throw std::system_error(err, std::generic_category(), "madvise failed");
+    }
+
     close(fd);
 }
 

@@ -25,6 +25,7 @@ target_sources(itch
         PRIVATE
         src/parser.cpp
         src/mapped_file.cpp
+        src/message_reader.cpp
         PUBLIC
         FILE_SET HEADERS
         BASE_DIRS include
@@ -32,6 +33,7 @@ target_sources(itch
         include/itch/utils.hpp
         include/itch/parser.hpp
         include/itch/mapped_file.hpp
+        include/itch/message_reader.hpp
 )
 
 target_link_libraries(ItchParser PRIVATE itch)
