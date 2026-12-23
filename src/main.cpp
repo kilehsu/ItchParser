@@ -1,12 +1,13 @@
-#include "itch/mapped_file.hpp"
-#include "itch/utils.hpp"
-
 #include <chrono>
 #include <cstddef>
 #include <iostream>
+#include <itch/dispatcher.hpp>
+#include <itch/handlers.hpp>
+#include <itch/mapped_file.hpp>
 #include <itch/message_reader.hpp>
 #include <itch/messages.hpp>
 #include <itch/parser.hpp>
+#include <itch/utils.hpp>
 
 static auto read_span(const ITCH::MessageReader& reader,
                       const std::span<const std::byte> data) {
@@ -55,10 +56,27 @@ int main() {
     std::array<uint64_t, 256> message_types{};
 
     auto data = reader.next();
+    ITCH::StatisticsHandler stats_handler;
     const auto start = std::chrono::steady_clock::now();
     while (data.has_value()) {
         if (data->size_bytes() == 0) {
             std::cout << "reached EOF\n";
+            break;
+        }
+        auto res = ITCH::dispatch(data.value(), stats_handler);
+        if (!res.has_value()) {
+            using ITCH::DispatchError;
+            switch (res.error()) {
+            case DispatchError::EmptyMessage:
+                std::cout << "empty message\n";
+                break;
+            case DispatchError::InvalidLength:
+                std::cout << "invalid length\n";
+                break;
+            default:
+                break;
+            }
+
             break;
         }
         ++message_types[read_span(reader, data.value())];
@@ -85,6 +103,8 @@ int main() {
         }
     }
     const auto end = std::chrono::steady_clock::now();
+
+    std::cout << "stats: " << stats_handler << "\n";
 
     for (size_t i = 0; i < message_types.size(); ++i) {
         if (message_types[i] == 0)

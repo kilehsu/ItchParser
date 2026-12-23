@@ -34,6 +34,9 @@ target_sources(itch
         include/itch/parser.hpp
         include/itch/mapped_file.hpp
         include/itch/message_reader.hpp
+        include/itch/message_traits.hpp
+        include/itch/dispatcher.hpp
+        include/itch/handlers.hpp
 )
 
 target_link_libraries(ItchParser PRIVATE itch)
