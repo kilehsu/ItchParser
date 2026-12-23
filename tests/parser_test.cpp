@@ -4,6 +4,37 @@
 #include <itch/parser.hpp>
 #include <string_view>
 
+TEST(ParserTest, TrackingNumberDoesNotLeakIntoTimestamp) {
+    constexpr std::array<std::byte, 11> bytes{
+        std::byte{'A'}, std::byte{0}, std::byte{0}, std::byte{0xFF}, std::byte{0xFF}};
+    const auto header = ITCH::Parser::parse_header(bytes);
+    EXPECT_EQ(header.tracking_number, 0xFFFF);
+    EXPECT_EQ(header.timestamp, 0u);
+}
+
+TEST(ParserTest, MaxTimestampDoesNotAffectTrackingNumber) {
+    constexpr std::array bytes = {
+        std::byte{'A'}, std::byte{0}, std::byte{0}, std::byte{0}, std::byte{0},
+        std::byte{0xFF}, std::byte{0xFF}, std::byte{0xFF},
+        std::byte{0xFF}, std::byte{0xFF}, std::byte{0xFF}};
+    const auto header = ITCH::Parser::parse_header(bytes);
+    EXPECT_EQ(header.tracking_number, 0u);
+    EXPECT_EQ(header.timestamp, 0xFFFFFFFFFFFFULL);
+}
+
+TEST(ParserTest, ParseHeaderWithUnalignedTrackingAndTimestamp) {
+    alignas(8) constexpr std::array bytes = {
+        std::byte{'S'}, std::byte{0x12}, std::byte{0x34},
+        std::byte{0xAB}, std::byte{0xCD},
+        std::byte{0x12}, std::byte{0x34}, std::byte{0x56},
+        std::byte{0x78}, std::byte{0x9A}, std::byte{0xBC}};
+    const auto header = ITCH::Parser::parse_header(bytes);
+    EXPECT_EQ(header.message_type, 'S');
+    EXPECT_EQ(header.stock_locate, 0x1234);
+    EXPECT_EQ(header.tracking_number, 0xABCD);
+    EXPECT_EQ(header.timestamp, 0x123456789ABCULL);
+}
+
 TEST(ParserTest, ParseBuyOrder) {
     constexpr std::array raw_message = {
         std::byte{0x41},
@@ -30,10 +61,10 @@ TEST(ParserTest, ParseBuyOrder) {
     const ITCH::AddOrderMessage add_order_message =
         ITCH::Parser::parse_add_order(raw_message);
 
-    EXPECT_EQ(add_order_message.message_type, 'A');
-    EXPECT_EQ(add_order_message.stock_locate, 1);
-    EXPECT_EQ(add_order_message.tracking_number, 42);
-    EXPECT_EQ(add_order_message.timestamp, 34'200'000'000'000ULL);
+    EXPECT_EQ(add_order_message.msg_header.message_type, 'A');
+    EXPECT_EQ(add_order_message.msg_header.stock_locate, 1);
+    EXPECT_EQ(add_order_message.msg_header.tracking_number, 42);
+    EXPECT_EQ(add_order_message.msg_header.timestamp, 34'200'000'000'000ULL);
     EXPECT_EQ(add_order_message.order_reference_number, 123'456'789ULL);
     EXPECT_EQ(add_order_message.buy_sell_indicator, 'B');
     EXPECT_EQ(add_order_message.shares, 100u);
@@ -166,10 +197,10 @@ TEST(ParserTest, ParseMaximumValues) {
     const ITCH::AddOrderMessage add_order_message =
         ITCH::Parser::parse_add_order(raw_message);
 
-    EXPECT_EQ(add_order_message.message_type, 'A');
-    EXPECT_EQ(add_order_message.stock_locate, UINT16_MAX);
-    EXPECT_EQ(add_order_message.tracking_number, 0xFFFE);
-    EXPECT_EQ(add_order_message.timestamp, 0xFFFFFFFFFFFFULL);
+    EXPECT_EQ(add_order_message.msg_header.message_type, 'A');
+    EXPECT_EQ(add_order_message.msg_header.stock_locate, UINT16_MAX);
+    EXPECT_EQ(add_order_message.msg_header.tracking_number, 0xFFFE);
+    EXPECT_EQ(add_order_message.msg_header.timestamp, 0xFFFFFFFFFFFFULL);
     EXPECT_EQ(add_order_message.order_reference_number, UINT64_MAX);
     EXPECT_EQ(add_order_message.buy_sell_indicator, 'S');
     EXPECT_EQ(add_order_message.shares, UINT32_MAX);

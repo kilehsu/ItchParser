@@ -7,11 +7,23 @@
 
 namespace ITCH {
 
-struct AddOrderMessage {
+struct MessageHeader {
     char message_type;
     uint16_t stock_locate;
     uint16_t tracking_number;
     uint64_t timestamp;
+
+    friend std::ostream& operator<<(std::ostream& os,
+                                    const MessageHeader& obj) {
+        return os << "message_type: " << obj.message_type
+                  << " stock_locate: " << obj.stock_locate
+                  << " tracking_number: " << obj.tracking_number
+                  << " timestamp: " << obj.timestamp;
+    }
+};
+
+struct AddOrderMessage {
+    MessageHeader msg_header;
     uint64_t order_reference_number;
     char buy_sell_indicator;
     uint32_t shares;
@@ -20,10 +32,7 @@ struct AddOrderMessage {
 
     friend std::ostream& operator<<(std::ostream& os,
                                     const AddOrderMessage& obj) {
-        return os << "message_type: " << obj.message_type
-                  << " stock_locate: " << obj.stock_locate
-                  << " tracking_number: " << obj.tracking_number
-                  << " timestamp: " << obj.timestamp
+        return os << "msg_header: " << obj.msg_header
                   << " order_reference_number: " << obj.order_reference_number
                   << " buy_sell_indicator: " << obj.buy_sell_indicator
                   << " shares: " << obj.shares << " stock: "

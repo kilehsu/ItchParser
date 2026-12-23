@@ -1,6 +1,11 @@
+#include <algorithm>
 #include <benchmark/benchmark.h>
+#include <bit>
+#include <cstdint>
+#include <cstring>
 #include <itch/parser.hpp>
 #include <itch/utils.hpp>
+#include <numeric>
 #include <random>
 #include <vector>
 
@@ -32,10 +37,21 @@ static void BM_read_ts(benchmark::State& state) {
 
     for (auto _ : state) {
         for (const auto idx : indices) {
-            auto res = ITCH::read_ts(bytes.data() + idx);
+            auto res = ITCH::read_be<uint64_t>(bytes.data() + idx) >> 16;
             benchmark::DoNotOptimize(res);
         }
     }
+}
+
+static uint64_t read_timestamp_6b(const std::byte* buf) {
+    uint64_t timestamp = 0;
+    constexpr auto size = ITCH::Parser::TIMESTAMP_SIZE;
+    auto* dest = reinterpret_cast<std::byte*>(&timestamp);
+    std::memcpy(dest + (sizeof(timestamp) - size), buf, size);
+    if constexpr (std::endian::native == std::endian::little) {
+        return std::byteswap(timestamp);
+    }
+    return timestamp;
 }
 
 static void BM_read_ts_6b(benchmark::State& state) {
@@ -44,7 +60,7 @@ static void BM_read_ts_6b(benchmark::State& state) {
 
     for (auto _ : state) {
         for (auto const idx : indices) {
-            auto res = ITCH::read_ts_6b(bytes.data() + idx);
+            auto res = read_timestamp_6b(bytes.data() + idx);
             benchmark::DoNotOptimize(res);
         }
     }
