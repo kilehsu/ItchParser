@@ -9,9 +9,9 @@ namespace ITCH {
 
 struct MessageHeader {
     char message_type;
-    uint16_t stock_locate;
-    uint16_t tracking_number;
-    uint64_t timestamp;
+    std::uint16_t stock_locate;
+    std::uint16_t tracking_number;
+    std::uint64_t timestamp;
 
     friend std::ostream& operator<<(std::ostream& os,
                                     const MessageHeader& obj) {
@@ -24,11 +24,11 @@ struct MessageHeader {
 
 struct AddOrderMessage {
     MessageHeader msg_header;
-    uint64_t order_reference_number;
+    std::uint64_t order_reference_number;
     char buy_sell_indicator;
-    uint32_t shares;
+    std::uint32_t shares;
     std::array<char, 8> stock;
-    uint32_t price;
+    std::uint32_t price;
 
     friend std::ostream& operator<<(std::ostream& os,
                                     const AddOrderMessage& obj) {

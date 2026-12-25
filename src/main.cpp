@@ -1,5 +1,7 @@
+#include <array>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <iostream>
 #include <itch/dispatcher.hpp>
 #include <itch/handlers.hpp>
@@ -8,10 +10,11 @@
 #include <itch/messages.hpp>
 #include <itch/parser.hpp>
 #include <itch/utils.hpp>
+#include <span>
 
 static auto read_span(const ITCH::MessageReader& reader,
                       const std::span<const std::byte> data) {
-    const auto msg_type = ITCH::read_be<uint8_t>(data.subspan(0, 1).data());
+    const auto msg_type = ITCH::read_be<std::uint8_t>(data.subspan(0, 1).data());
 
     // std::cout << "message type: " << msg_type << "\n";
     // std::cout << "offset: " << reader.offset() << "\n";
@@ -53,7 +56,7 @@ int main() {
 
     ITCH::MessageReader reader{file.data()};
 
-    std::array<uint64_t, 256> message_types{};
+    std::array<std::uint64_t, 256> message_types{};
 
     auto data = reader.next();
     ITCH::StatisticsHandler stats_handler;
@@ -106,7 +109,7 @@ int main() {
 
     std::cout << "stats: " << stats_handler << "\n";
 
-    for (size_t i = 0; i < message_types.size(); ++i) {
+    for (std::size_t i = 0; i < message_types.size(); ++i) {
         if (message_types[i] == 0)
             continue;
 

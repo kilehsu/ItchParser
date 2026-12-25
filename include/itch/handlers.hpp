@@ -1,17 +1,17 @@
 #ifndef ITCHPARSER_HANDLERS_HPP
 #define ITCHPARSER_HANDLERS_HPP
-#include <iostream>
+#include <cstdint>
 #include <itch/messages.hpp>
 #include <ostream>
 
 namespace ITCH {
 class StatisticsHandler {
 public:
-    uint64_t num_add_orders{};
-    uint64_t num_buy_orders{};
-    uint64_t num_sell_orders{};
-    uint64_t num_buy_shares_added{};
-    uint64_t num_sell_shares_added{};
+    std::uint64_t num_add_orders{};
+    std::uint64_t num_buy_orders{};
+    std::uint64_t num_sell_orders{};
+    std::uint64_t num_buy_shares_added{};
+    std::uint64_t num_sell_shares_added{};
 
     void on_message(const AddOrderMessage& msg) {
         ++num_add_orders;

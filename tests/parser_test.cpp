@@ -1,6 +1,8 @@
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <gtest/gtest.h>
+#include <itch/messages.hpp>
 #include <itch/parser.hpp>
 #include <string_view>
 

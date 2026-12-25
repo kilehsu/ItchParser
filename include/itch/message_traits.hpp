@@ -1,5 +1,6 @@
 #ifndef ITCHPARSER_MESSAGE_TRAITS_HPP
 #define ITCHPARSER_MESSAGE_TRAITS_HPP
+#include <cstddef>
 #include <itch/messages.hpp>
 #include <itch/parser.hpp>
 

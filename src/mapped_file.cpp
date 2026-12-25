@@ -1,10 +1,18 @@
-#include <fcntl.h>
+#include <cerrno>
+#include <cstddef>
 #include <itch/mapped_file.hpp>
-
+#include <string>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <system_error>
 #include <unistd.h>
+#include <utility>
+
+#ifdef __APPLE__
+#include <sys/fcntl.h>
+#else
+#include <fcntl.h>
+#endif
 
 namespace ITCH {
 

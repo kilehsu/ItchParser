@@ -1,7 +1,17 @@
 #include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstddef>
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <itch/mapped_file.hpp>
+#include <span>
+#include <stdexcept>
+#include <stdlib.h>
+#include <string>
+#include <system_error>
+#include <unistd.h>
+#include <utility>
 
 namespace fs = std::filesystem;
 

@@ -1,7 +1,11 @@
 #ifndef ITCHPARSER_DISPATCHER_HPP
 #define ITCHPARSER_DISPATCHER_HPP
+#include <cstddef>
 #include <expected>
 #include <itch/message_traits.hpp>
+#include <itch/messages.hpp>
+#include <span>
+
 namespace ITCH {
 
 enum class DispatchError { EmptyMessage, InvalidLength };
