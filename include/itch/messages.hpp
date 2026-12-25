@@ -41,6 +41,21 @@ struct AddOrderMessage {
     }
 };
 
+struct OrderExecutedMessage {
+    MessageHeader msg_header;
+    std::uint64_t order_reference_number;
+    std::uint32_t executed_shares;
+    std::uint64_t match_number;
+
+    friend std::ostream& operator<<(std::ostream& os,
+                                    const OrderExecutedMessage& obj) {
+        return os << "msg_header: " << obj.msg_header
+                  << " order_reference_number: " << obj.order_reference_number
+                  << " executed_shares: " << obj.executed_shares
+                  << " match_number: " << obj.match_number;
+    }
+};
+
 } // namespace ITCH
 
 #endif // ITCHPARSER_MESSAGES_HPP

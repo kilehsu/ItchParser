@@ -48,6 +48,8 @@ dispatch(const std::span<const std::byte> data, Handlers&... handlers) {
     switch (static_cast<char>(data[0])) {
     case MessageTraits<AddOrderMessage>::type:
         return decode_and_dispatch<AddOrderMessage>(data, handlers...);
+    case MessageTraits<OrderExecutedMessage>::type:
+        return decode_and_dispatch<OrderExecutedMessage>(data, handlers...);
     default:
         break;
     }

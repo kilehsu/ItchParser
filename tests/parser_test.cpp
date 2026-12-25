@@ -210,3 +210,50 @@ TEST(ParserTest, ParseMaximumValues) {
               std::string_view("AAPL    "));
     EXPECT_EQ(add_order_message.price, UINT32_MAX);
 }
+
+TEST(ParserTest, ParseOrderExecuted) {
+    alignas(8) constexpr std::array raw_message = {
+        std::byte{'E'},
+        std::byte{0x12}, std::byte{0x34},
+        std::byte{0xFE}, std::byte{0xDC},
+        std::byte{0x1F}, std::byte{0x1A}, std::byte{0xCE},
+        std::byte{0xD9}, std::byte{0xF0}, std::byte{0x01},
+
+        // Order reference number
+        std::byte{0x81}, std::byte{0x23}, std::byte{0x45}, std::byte{0x67},
+        std::byte{0x89}, std::byte{0xAB}, std::byte{0xCD}, std::byte{0xEF},
+
+        // Executed shares
+        std::byte{0x01}, std::byte{0x02}, std::byte{0x03}, std::byte{0x04},
+
+        // Match number
+        std::byte{0xFE}, std::byte{0xDC}, std::byte{0xBA}, std::byte{0x98},
+        std::byte{0x76}, std::byte{0x54}, std::byte{0x32}, std::byte{0x10}};
+
+    const auto msg = ITCH::Parser::parse_order_executed(raw_message);
+
+    EXPECT_EQ(msg.msg_header.message_type, 'E');
+    EXPECT_EQ(msg.msg_header.stock_locate, 0x1234);
+    EXPECT_EQ(msg.msg_header.tracking_number, 0xFEDC);
+    EXPECT_EQ(msg.msg_header.timestamp, 0x1F1ACED9F001ULL);
+    EXPECT_EQ(msg.order_reference_number, 0x8123456789ABCDEFULL);
+    EXPECT_EQ(msg.executed_shares, 0x01020304u);
+    EXPECT_EQ(msg.match_number, 0xFEDCBA9876543210ULL);
+}
+
+TEST(ParserTest, ParseOrderExecutedMaxSharesBetweenZeroIdentifiers) {
+    constexpr std::array raw_message = [] {
+        std::array<std::byte, 31> bytes{};
+        bytes[0] = std::byte{'E'};
+        for (std::size_t i = 19; i < 23; ++i) {
+            bytes[i] = std::byte{0xFF};
+        }
+        return bytes;
+    }();
+
+    const auto msg = ITCH::Parser::parse_order_executed(raw_message);
+
+    EXPECT_EQ(msg.order_reference_number, 0u);
+    EXPECT_EQ(msg.executed_shares, UINT32_MAX);
+    EXPECT_EQ(msg.match_number, 0u);
+}

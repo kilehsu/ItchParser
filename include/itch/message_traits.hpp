@@ -14,5 +14,12 @@ struct MessageTraits<AddOrderMessage> {
     static constexpr std::size_t size{Parser::ADD_ORDER_MESSAGE_BYTES};
     static constexpr auto decode{Parser::parse_add_order};
 };
+
+template <>
+struct MessageTraits<OrderExecutedMessage> {
+    static constexpr char type{'E'};
+    static constexpr std::size_t size{Parser::EXECUTE_ORDER_MESSAGE_BYTES};
+    static constexpr auto decode{Parser::parse_order_executed};
+};
 } // namespace ITCH
 #endif // ITCHPARSER_MESSAGE_TRAITS_HPP
