@@ -50,6 +50,16 @@ dispatch(const std::span<const std::byte> data, Handlers&... handlers) {
         return decode_and_dispatch<AddOrderMessage>(data, handlers...);
     case MessageTraits<OrderExecutedMessage>::type:
         return decode_and_dispatch<OrderExecutedMessage>(data, handlers...);
+    case MessageTraits<OrderDeleteMessage>::type:
+        return decode_and_dispatch<OrderDeleteMessage>(data, handlers...);
+    case MessageTraits<OrderCancelMessage>::type:
+        return decode_and_dispatch<OrderCancelMessage>(data, handlers...);
+    case MessageTraits<AddOrderWithMpidMessage>::type:
+        return decode_and_dispatch<AddOrderWithMpidMessage>(data, handlers...);
+    case MessageTraits<OrderExecutedWithPriceMessage>::type:
+        return decode_and_dispatch<OrderExecutedWithPriceMessage>(data, handlers...);
+    case MessageTraits<OrderReplaceMessage>::type:
+        return decode_and_dispatch<OrderReplaceMessage>(data, handlers...);
     default:
         break;
     }
