@@ -12,9 +12,10 @@
 #include <itch/utils.hpp>
 #include <span>
 
-static auto read_span(const ITCH::MessageReader& reader,
+static auto read_span(const itch::MessageReader& reader,
                       const std::span<const std::byte> data) {
-    const auto msg_type = ITCH::read_be<std::uint8_t>(data.subspan(0, 1).data());
+    const auto msg_type =
+        itch::read_be<std::uint8_t>(data.subspan(0, 1).data());
 
     // std::cout << "message type: " << msg_type << "\n";
     // std::cout << "offset: " << reader.offset() << "\n";
@@ -48,27 +49,27 @@ int main() {
 
     static_assert(sizeof(raw_message) == 36);
 
-    const auto add_order_message = ITCH::Parser::parse_add_order(raw_message);
+    const auto add_order_message = itch::Parser::parse_add_order(raw_message);
 
     std::cout << add_order_message << std::endl;
 
-    const ITCH::MappedFile file{TEST_DATA_DIR "/12302019.NASDAQ_ITCH50"};
+    const itch::MappedFile file{TEST_DATA_DIR "/12302019.NASDAQ_ITCH50"};
 
-    ITCH::MessageReader reader{file.data()};
+    itch::MessageReader reader{file.data()};
 
     std::array<std::uint64_t, 256> message_types{};
 
     auto data = reader.next();
-    ITCH::StatisticsHandler stats_handler;
+    itch::StatisticsHandler stats_handler;
     const auto start = std::chrono::steady_clock::now();
     while (data.has_value()) {
         if (data->size_bytes() == 0) {
             std::cout << "reached EOF\n";
             break;
         }
-        auto res = ITCH::dispatch(data.value(), stats_handler);
+        auto res = itch::dispatch(data.value(), stats_handler);
         if (!res.has_value()) {
-            using ITCH::DispatchError;
+            using itch::DispatchError;
             switch (res.error()) {
             case DispatchError::EmptyMessage:
                 std::cout << "empty message\n";
@@ -87,7 +88,7 @@ int main() {
     }
 
     if (!data.has_value()) {
-        using ITCH::MessageReader;
+        using itch::MessageReader;
         using ReadError = MessageReader::ReadError;
 
         switch (data.error()) {

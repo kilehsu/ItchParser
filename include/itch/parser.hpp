@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <span>
 
-namespace ITCH::Parser {
+namespace itch::Parser {
 
 inline constexpr std::size_t MESSAGE_HEADER_BYTES = 11;
 inline constexpr std::size_t TIMESTAMP_SIZE = 6;

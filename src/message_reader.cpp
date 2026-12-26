@@ -5,7 +5,7 @@
 #include <itch/utils.hpp>
 #include <span>
 
-namespace ITCH {
+namespace itch {
 
 MessageReader::MessageReader(const std::span<const std::byte> buffer)
     : offset_(0), buffer_(buffer) {}

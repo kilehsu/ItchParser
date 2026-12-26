@@ -6,7 +6,7 @@
 #include <itch/messages.hpp>
 #include <span>
 
-namespace ITCH {
+namespace itch {
 
 enum class DispatchError { EmptyMessage, InvalidLength };
 

@@ -39,7 +39,7 @@ static void BM_read_ts(benchmark::State& state) {
 
     for (auto _ : state) {
         for (const auto idx : indices) {
-            auto res = ITCH::read_be<std::uint64_t>(bytes.data() + idx) >> 16;
+            auto res = itch::read_be<std::uint64_t>(bytes.data() + idx) >> 16;
             benchmark::DoNotOptimize(res);
         }
     }
@@ -47,7 +47,7 @@ static void BM_read_ts(benchmark::State& state) {
 
 static std::uint64_t read_timestamp_6b(const std::byte* buf) {
     std::uint64_t timestamp = 0;
-    constexpr auto size = ITCH::Parser::TIMESTAMP_SIZE;
+    constexpr auto size = itch::Parser::TIMESTAMP_SIZE;
     auto* dest = reinterpret_cast<std::byte*>(&timestamp);
     std::memcpy(dest + (sizeof(timestamp) - size), buf, size);
     if constexpr (std::endian::native == std::endian::little) {
@@ -70,22 +70,22 @@ static void BM_read_ts_6b(benchmark::State& state) {
 
 static void BM_add_order_message_parser(benchmark::State& state) {
     const auto bytes =
-        generate_bytes(ITCH::Parser::ADD_ORDER_MESSAGE_BYTES * state.range(0));
+        generate_bytes(itch::Parser::ADD_ORDER_MESSAGE_BYTES * state.range(0));
 
     for (auto _ : state) {
         for (std::size_t i = 0; i < bytes.size();
-             i += ITCH::Parser::ADD_ORDER_MESSAGE_BYTES) {
-            auto add_order_msg = ITCH::Parser::parse_add_order(
+             i += itch::Parser::ADD_ORDER_MESSAGE_BYTES) {
+            auto add_order_msg = itch::Parser::parse_add_order(
                 std::span<const std::byte,
-                          ITCH::Parser::ADD_ORDER_MESSAGE_BYTES>{
-                    bytes.data() + i, ITCH::Parser::ADD_ORDER_MESSAGE_BYTES});
+                          itch::Parser::ADD_ORDER_MESSAGE_BYTES>{
+                    bytes.data() + i, itch::Parser::ADD_ORDER_MESSAGE_BYTES});
             benchmark::DoNotOptimize(add_order_msg);
         }
     }
 
     state.SetBytesProcessed(
         state.iterations() *
-        static_cast<std::uint64_t>(ITCH::Parser::ADD_ORDER_MESSAGE_BYTES *
+        static_cast<std::uint64_t>(itch::Parser::ADD_ORDER_MESSAGE_BYTES *
                               state.range(0)));
 
     state.counters["msgs_per_second"] =
@@ -94,13 +94,13 @@ static void BM_add_order_message_parser(benchmark::State& state) {
 }
 
 static void BM_add_order_message_parser_latency(benchmark::State& state) {
-    constexpr auto SIZE = ITCH::Parser::ADD_ORDER_MESSAGE_BYTES;
+    constexpr auto SIZE = itch::Parser::ADD_ORDER_MESSAGE_BYTES;
     const auto n = static_cast<std::size_t>(state.range(0));
     const auto bytes = generate_bytes(SIZE * n);
     std::size_t idx = 0;
 
     for (auto _ : state) {
-        auto add_order_msg = ITCH::Parser::parse_add_order(
+        auto add_order_msg = itch::Parser::parse_add_order(
             std::span<const std::byte, SIZE>{bytes.data() + idx * SIZE, SIZE});
 
         idx = add_order_msg.order_reference_number & (n - 1);

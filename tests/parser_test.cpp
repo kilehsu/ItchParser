@@ -36,7 +36,7 @@ constexpr auto buy_order = std::to_array<std::uint8_t>({
 TEST(ParserTest, TrackingNumberDoesNotLeakIntoTimestamp) {
     constexpr std::array<std::byte, 11> bytes{
         std::byte{'A'}, std::byte{0}, std::byte{0}, std::byte{0xFF}, std::byte{0xFF}};
-    const auto header = ITCH::Parser::parse_header(bytes);
+    const auto header = itch::Parser::parse_header(bytes);
     EXPECT_EQ(header.tracking_number, 0xFFFF);
     EXPECT_EQ(header.timestamp, 0u);
 }
@@ -46,7 +46,7 @@ TEST(ParserTest, MaxTimestampDoesNotAffectTrackingNumber) {
         std::byte{'A'}, std::byte{0}, std::byte{0}, std::byte{0}, std::byte{0},
         std::byte{0xFF}, std::byte{0xFF}, std::byte{0xFF},
         std::byte{0xFF}, std::byte{0xFF}, std::byte{0xFF}};
-    const auto header = ITCH::Parser::parse_header(bytes);
+    const auto header = itch::Parser::parse_header(bytes);
     EXPECT_EQ(header.tracking_number, 0u);
     EXPECT_EQ(header.timestamp, 0xFFFFFFFFFFFFULL);
 }
@@ -57,7 +57,7 @@ TEST(ParserTest, ParseHeaderWithUnalignedTrackingAndTimestamp) {
         std::byte{0xAB}, std::byte{0xCD},
         std::byte{0x12}, std::byte{0x34}, std::byte{0x56},
         std::byte{0x78}, std::byte{0x9A}, std::byte{0xBC}};
-    const auto header = ITCH::Parser::parse_header(bytes);
+    const auto header = itch::Parser::parse_header(bytes);
     EXPECT_EQ(header.message_type, 'S');
     EXPECT_EQ(header.stock_locate, 0x1234);
     EXPECT_EQ(header.tracking_number, 0xABCD);
@@ -66,7 +66,7 @@ TEST(ParserTest, ParseHeaderWithUnalignedTrackingAndTimestamp) {
 
 TEST(ParserTest, ParseBuyOrder) {
     const auto msg =
-        ITCH::Parser::parse_add_order(std::as_bytes(std::span{buy_order}));
+        itch::Parser::parse_add_order(std::as_bytes(std::span{buy_order}));
     check_order_prefix(msg, 'A');
     EXPECT_EQ(msg.buy_sell_indicator, 'B');
     EXPECT_EQ(msg.shares, 100u);
@@ -78,7 +78,7 @@ TEST(ParserTest, ParseSellOrder) {
     auto bytes = buy_order;
     bytes[19] = 'S';
     const auto msg =
-        ITCH::Parser::parse_add_order(std::as_bytes(std::span{bytes}));
+        itch::Parser::parse_add_order(std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'A');
     EXPECT_EQ(msg.buy_sell_indicator, 'S');
 }
@@ -91,7 +91,7 @@ TEST(ParserTest, ParseFullLengthSymbol) {
     bytes[30] = 'O';
     bytes[31] = 'G';
     const auto msg =
-        ITCH::Parser::parse_add_order(std::as_bytes(std::span{bytes}));
+        itch::Parser::parse_add_order(std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'A');
     EXPECT_EQ(std::string_view(msg.stock.data(), msg.stock.size()), "AAPLGOOG");
 }
@@ -100,7 +100,7 @@ TEST(ParserTest, ParsePaddedSymbol) {
     auto bytes = buy_order;
     bytes[19] = 'S';
     const auto msg =
-        ITCH::Parser::parse_add_order(std::as_bytes(std::span{bytes}));
+        itch::Parser::parse_add_order(std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'A');
     EXPECT_EQ(std::string_view(msg.stock.data(), msg.stock.size()), "AAPL    ");
 }
@@ -114,7 +114,7 @@ TEST(ParserTest, ParseMaximumValues) {
         'A', 'A', 'P', 'L', ' ', ' ', ' ', ' ',
         0xFF, 0xFF, 0xFF, 0xFF};
     const auto msg =
-        ITCH::Parser::parse_add_order(std::as_bytes(std::span{bytes}));
+        itch::Parser::parse_add_order(std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'A',
                        {UINT16_MAX, 0xFFFE, 0xFFFFFFFFFFFFULL, UINT64_MAX});
     EXPECT_EQ(msg.buy_sell_indicator, 'S');
@@ -129,7 +129,7 @@ TEST(ParserTest, ParseOrderExecuted) {
         0x81, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF,
         0x01, 0x02, 0x03, 0x04,
         0xFE, 0xDC, 0xBA, 0x98, 0x76, 0x54, 0x32, 0x10};
-    const auto msg = ITCH::Parser::parse_order_executed(
+    const auto msg = itch::Parser::parse_order_executed(
         std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'E');
     EXPECT_EQ(msg.executed_shares, 0x01020304u);
@@ -146,7 +146,7 @@ TEST(ParserTest, ParseOrderExecutedMaxSharesBetweenZeroIdentifiers) {
         return bytes;
     }();
 
-    const auto msg = ITCH::Parser::parse_order_executed(raw_message);
+    const auto msg = itch::Parser::parse_order_executed(raw_message);
 
     check_order_prefix(msg, 'E', {0, 0, 0, 0});
     EXPECT_EQ(msg.executed_shares, UINT32_MAX);
@@ -157,7 +157,7 @@ TEST(ParserTest, ParseOrderDelete) {
     constexpr std::uint8_t bytes[] = {
         'D', 0x12, 0x34, 0xFE, 0xDC, 1, 2, 3, 4, 5, 6,
         0x81, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF};
-    using Traits = ITCH::MessageTraits<ITCH::OrderDeleteMessage>;
+    using Traits = itch::MessageTraits<itch::OrderDeleteMessage>;
     static_assert(Traits::type == 'D' && Traits::size == sizeof(bytes));
     const auto msg = Traits::decode(std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'D');
@@ -168,7 +168,7 @@ TEST(ParserTest, ParseOrderCancel) {
         'X', 0x12, 0x34, 0xFE, 0xDC, 1, 2, 3, 4, 5, 6,
         0x81, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF,
         0x80, 0x01, 0x02, 0x03};
-    using Traits = ITCH::MessageTraits<ITCH::OrderCancelMessage>;
+    using Traits = itch::MessageTraits<itch::OrderCancelMessage>;
     static_assert(Traits::type == 'X' && Traits::size == sizeof(bytes));
     const auto msg = Traits::decode(std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'X');
@@ -182,7 +182,7 @@ TEST(ParserTest, ParseAddOrderWithMpid) {
         'S', 0x00, 0x01, 0x02, 0x03,
         'A', 'A', 'P', 'L', ' ', ' ', ' ', ' ',
         0x00, 0x16, 0xED, 0x24, 'A', 'B', 'C', 'D'};
-    using Traits = ITCH::MessageTraits<ITCH::AddOrderWithMpidMessage>;
+    using Traits = itch::MessageTraits<itch::AddOrderWithMpidMessage>;
     static_assert(Traits::type == 'F' && Traits::size == sizeof(bytes));
     const auto msg = Traits::decode(std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'F');
@@ -201,7 +201,7 @@ TEST(ParserTest, ParseOrderExecutedWithPrice) {
             0x00, 0x01, 0x02, 0x03,
             0xFE, 0xDC, 0xBA, 0x98, 0x76, 0x54, 0x32, 0x10,
             printable, 0x00, 0x16, 0xED, 0x24};
-        using Traits = ITCH::MessageTraits<ITCH::OrderExecutedWithPriceMessage>;
+        using Traits = itch::MessageTraits<itch::OrderExecutedWithPriceMessage>;
         static_assert(Traits::type == 'C' && Traits::size == sizeof(bytes));
         const auto msg = Traits::decode(std::as_bytes(std::span{bytes}));
         check_order_prefix(msg, 'C');
@@ -219,7 +219,7 @@ TEST(ParserTest, ParseOrderReplace) {
         0xFE, 0xDC, 0xBA, 0x98, 0x76, 0x54, 0x32, 0x10,
         0x00, 0x01, 0x02, 0x03,
         0x00, 0x16, 0xED, 0x24};
-    using Traits = ITCH::MessageTraits<ITCH::OrderReplaceMessage>;
+    using Traits = itch::MessageTraits<itch::OrderReplaceMessage>;
     static_assert(Traits::type == 'U' && Traits::size == sizeof(bytes));
     const auto msg = Traits::decode(std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'U');
@@ -235,7 +235,7 @@ TEST(ParserTest, ParseOrderReplaceMaxSharesBetweenNewReferenceAndPrice) {
         0, 0, 0, 0, 0, 0, 0, 2,
         0xFF, 0xFF, 0xFF, 0xFF,
         0, 0, 0, 1};
-    const auto msg = ITCH::Parser::parse_order_replace(
+    const auto msg = itch::Parser::parse_order_replace(
         std::as_bytes(std::span{bytes}));
     check_order_prefix(msg, 'U', {0, 0, 0, 1});
     EXPECT_EQ(msg.new_reference_number, 2u);

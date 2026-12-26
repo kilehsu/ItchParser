@@ -14,7 +14,7 @@
 #include <fcntl.h>
 #endif
 
-namespace ITCH {
+namespace itch {
 
 void MappedFile::release() noexcept {
     if (data_ != nullptr && size_ > 0) {
@@ -89,4 +89,4 @@ MappedFile& MappedFile::operator=(MappedFile&& other) noexcept {
 }
 
 MappedFile::~MappedFile() { release(); }
-} // namespace ITCH
+} // namespace itch

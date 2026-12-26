@@ -79,13 +79,13 @@ TEST_F(MappedFileTest, OpenValidFile) {
 
     write_data(file_data);
 
-    const ITCH::MappedFile mapped_file{path_};
+    const itch::MappedFile mapped_file{path_};
 
     EXPECT_TRUE(std::ranges::equal(mapped_file.data(), file_data));
 }
 
 TEST_F(MappedFileTest, OpenEmptyFile) {
-    const ITCH::MappedFile mapped_file{path_};
+    const itch::MappedFile mapped_file{path_};
 
     EXPECT_EQ(mapped_file.size(), 0);
     EXPECT_EQ(mapped_file.data().size(), 0);
@@ -93,18 +93,18 @@ TEST_F(MappedFileTest, OpenEmptyFile) {
 
 TEST_F(MappedFileTest, OpenNonexistentFile) {
     fs::remove(path_);
-    EXPECT_THROW(ITCH::MappedFile{path_}, std::system_error);
+    EXPECT_THROW(itch::MappedFile{path_}, std::system_error);
 }
 
 TEST_F(MappedFileTest, MoveConstructor) {
 
     write_data(file_data);
 
-    ITCH::MappedFile mapped_file{path_};
+    itch::MappedFile mapped_file{path_};
 
     const auto prev_addr = mapped_file.data().data();
 
-    ITCH::MappedFile mapped_file_new{std::move(mapped_file)};
+    itch::MappedFile mapped_file_new{std::move(mapped_file)};
 
     EXPECT_FALSE(std::ranges::equal(mapped_file.data(), file_data));
     EXPECT_TRUE(std::ranges::equal(mapped_file_new.data(), file_data));
@@ -119,8 +119,8 @@ TEST_F(MappedFileTest, MoveConstructor) {
 TEST_F(MappedFileTest, MoveAssignment) {
     write_data(file_data);
 
-    ITCH::MappedFile a{path_};
-    ITCH::MappedFile b{path_};
+    itch::MappedFile a{path_};
+    itch::MappedFile b{path_};
 
     const auto a_prev_addr = a.data().data();
     const auto b_prev_addr = b.data().data();
@@ -142,7 +142,7 @@ TEST_F(MappedFileTest, MoveAssignment) {
 TEST_F(MappedFileTest, SelfMoveAssignment) {
     write_data(file_data);
 
-    ITCH::MappedFile a{path_};
+    itch::MappedFile a{path_};
     const auto prev_addr = a.data().data();
     const auto prev_size = a.size();
 

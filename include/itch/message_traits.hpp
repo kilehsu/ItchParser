@@ -4,7 +4,7 @@
 #include <itch/messages.hpp>
 #include <itch/parser.hpp>
 
-namespace ITCH {
+namespace itch {
 template <typename Message>
 struct MessageTraits;
 

@@ -5,7 +5,7 @@
 #include <ostream>
 #include <string_view>
 
-namespace ITCH {
+namespace itch {
 
 struct MessageHeader {
     char message_type;

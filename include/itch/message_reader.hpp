@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <expected>
 #include <span>
-namespace ITCH {
+namespace itch {
 class MessageReader {
 
 private:

@@ -12,7 +12,7 @@ namespace {
 struct DummyMessage {};
 } // namespace
 
-namespace ITCH {
+namespace itch {
 template <>
 struct MessageTraits<DummyMessage> {
     static constexpr std::size_t size = 2;
@@ -26,7 +26,7 @@ struct MessageTraits<DummyMessage> {
 } // namespace ITCH
 
 namespace {
-using namespace ITCH;
+using namespace itch;
 
 template <typename Message>
 struct Counter {

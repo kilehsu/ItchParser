@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <cstring>
 
-namespace ITCH {
+namespace itch {
 
 template <typename Integer>
     requires std::unsigned_integral<Integer>

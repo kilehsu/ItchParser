@@ -5,7 +5,7 @@
 #include <itch/utils.hpp>
 #include <span>
 
-namespace ITCH::Parser {
+namespace itch::Parser {
 namespace {
 constexpr std::size_t ORDER_REFERENCE_NUMBER_OFFSET = MESSAGE_HEADER_BYTES;
 constexpr std::size_t ORDER_REFERENCE_NUMBER_SIZE = 8;

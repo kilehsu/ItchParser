@@ -4,7 +4,7 @@
 #include <itch/messages.hpp>
 #include <ostream>
 
-namespace ITCH {
+namespace itch {
 class StatisticsHandler {
 public:
     std::uint64_t num_add_orders{};

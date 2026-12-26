@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <span>
 #include <string>
-namespace ITCH {
+namespace itch {
 struct MappedFile {
 private:
     void* data_;
