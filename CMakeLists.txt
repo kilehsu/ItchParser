@@ -6,6 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_executable(ItchParser src/main.cpp)
 add_library(itch)
+add_library(orderbook)
 
 include(FetchContent)
 
@@ -37,6 +38,17 @@ target_sources(itch
         include/itch/message_traits.hpp
         include/itch/dispatcher.hpp
         include/itch/handlers.hpp
+)
+
+target_sources(orderbook
+        PRIVATE
+        src/order_book.cpp
+        PUBLIC
+        FILE_SET HEADERS
+        BASE_DIRS include
+        FILES include/orderbook/order.hpp
+        include/orderbook/price_level.hpp
+        include/orderbook/order_book.hpp
 )
 
 target_link_libraries(ItchParser PRIVATE itch)
