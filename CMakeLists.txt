@@ -72,11 +72,15 @@ add_executable(dispatcher_test tests/dispatcher_test.cpp)
 target_link_libraries(dispatcher_test PRIVATE itch GTest::gtest_main)
 
 add_executable(mapped_file_test tests/mapped_file_test.cpp)
-
 target_link_libraries(mapped_file_test PRIVATE itch GTest::gtest_main)
+
+add_executable(order_book_test tests/order_book_test.cpp)
+target_link_libraries(order_book_test PRIVATE orderbook GTest::gtest_main)
 
 include(GoogleTest)
 gtest_discover_tests(util_test)
 gtest_discover_tests(parser_test)
 gtest_discover_tests(dispatcher_test)
 gtest_discover_tests(mapped_file_test)
+gtest_discover_tests(order_book_test)
+

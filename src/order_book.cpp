@@ -133,4 +133,21 @@ std::uint64_t OrderBook::quantity_at(Side side, Price price) const {
 
     return level_it != levels.end() ? level_it->second.total_qty : 0;
 }
+
+std::vector<Order> OrderBook::orders_at(Side side, Price price) const {
+    const auto& levels = side == Side::BUY ? bids_ : asks_;
+    const auto level_it = levels.find(price);
+
+    if (level_it == levels.end()) {
+        return {};
+    }
+
+    auto orders = std::vector<Order>{};
+
+    for (auto order : level_it->second.orders) {
+        orders.push_back(order);
+    }
+
+    return orders;
+}
 } // namespace lob

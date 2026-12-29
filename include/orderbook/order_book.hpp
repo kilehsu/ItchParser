@@ -8,6 +8,7 @@
 #include <orderbook/order.hpp>
 #include <orderbook/price_level.hpp>
 #include <unordered_map>
+#include <vector>
 namespace lob {
 using Price = std::uint32_t;
 using Quantity = std::uint32_t;
@@ -44,6 +45,7 @@ public:
     [[nodiscard]] std::size_t order_count() const;
     [[nodiscard]] bool contains(OrderId id) const;
     [[nodiscard]] std::uint64_t quantity_at(Side side, Price price) const;
+    [[nodiscard]] std::vector<Order> orders_at(Side side, Price price) const;
 
 private:
     PriceLevels bids_;
