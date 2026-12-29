@@ -10,7 +10,10 @@
 #include <itch/messages.hpp>
 #include <itch/parser.hpp>
 #include <itch/utils.hpp>
+#include <memory>
+#include <replay/order_book_handler.hpp>
 #include <span>
+#include <utility>
 
 static auto read_span(const itch::MessageReader& reader,
                       const std::span<const std::byte> data) {
@@ -25,34 +28,6 @@ static auto read_span(const itch::MessageReader& reader,
 }
 
 int main() {
-    constexpr std::byte raw_message[] = {
-        std::byte{0x41},
-
-        std::byte{0x00}, std::byte{0x01},
-
-        std::byte{0x00}, std::byte{0x2A},
-
-        std::byte{0x1F}, std::byte{0x1A}, std::byte{0xCE}, std::byte{0xD9},
-        std::byte{0xF0}, std::byte{0x00},
-
-        std::byte{0x00}, std::byte{0x00}, std::byte{0x00}, std::byte{0x00},
-        std::byte{0x07}, std::byte{0x5B}, std::byte{0xCD}, std::byte{0x15},
-
-        std::byte{0x42},
-
-        std::byte{0x00}, std::byte{0x00}, std::byte{0x00}, std::byte{0x64},
-
-        std::byte{0x41}, std::byte{0x41}, std::byte{0x50}, std::byte{0x4C},
-        std::byte{0x20}, std::byte{0x20}, std::byte{0x20}, std::byte{0x20},
-
-        std::byte{0x00}, std::byte{0x16}, std::byte{0xED}, std::byte{0x24}};
-
-    static_assert(sizeof(raw_message) == 36);
-
-    const auto add_order_message = itch::Parser::parse_add_order(raw_message);
-
-    std::cout << add_order_message << std::endl;
-
     const itch::MappedFile file{TEST_DATA_DIR "/12302019.NASDAQ_ITCH50"};
 
     itch::MessageReader reader{file.data()};
@@ -60,14 +35,19 @@ int main() {
     std::array<std::uint64_t, 256> message_types{};
 
     auto data = reader.next();
+
+    auto books_by_locate = std::make_unique<replay::OrderBooks>();
+
     itch::StatisticsHandler stats_handler;
+    replay::OrderBookHandler order_book_handler{*books_by_locate};
     const auto start = std::chrono::steady_clock::now();
     while (data.has_value()) {
         if (data->size_bytes() == 0) {
             std::cout << "reached EOF\n";
             break;
         }
-        auto res = itch::dispatch(data.value(), stats_handler);
+        auto res =
+            itch::dispatch(data.value(), stats_handler, order_book_handler);
         if (!res.has_value()) {
             using itch::DispatchError;
             switch (res.error()) {
@@ -117,6 +97,8 @@ int main() {
         std::cout << "msg type: " << static_cast<char>(i)
                   << ", count: " << message_types[i] << '\n';
     }
+
+    order_book_handler.display_results();
 
     const auto ms =
         std::chrono::duration_cast<std::chrono::milliseconds>(end - start);

@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(ItchParser src/main.cpp)
 add_library(itch)
 add_library(orderbook)
+add_library(replay)
 
 include(FetchContent)
 
@@ -51,7 +52,18 @@ target_sources(orderbook
         include/orderbook/order_book.hpp
 )
 
-target_link_libraries(ItchParser PRIVATE itch)
+target_sources(replay
+        PRIVATE
+        src/order_book_handler.cpp
+        PUBLIC
+        FILE_SET HEADERS
+        BASE_DIRS include
+        FILES include/replay/order_book_handler.hpp
+)
+
+target_link_libraries(replay PUBLIC itch orderbook)
+
+target_link_libraries(ItchParser PRIVATE itch replay)
 
 target_compile_definitions(ItchParser PRIVATE TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/data")
 

@@ -150,4 +150,19 @@ std::vector<Order> OrderBook::orders_at(Side side, Price price) const {
 
     return orders;
 }
+
+std::string_view OrderBook::error_to_string(lob::OrderBookError error) {
+    switch (error) {
+    case (lob::OrderBookError::DuplicateOrderId):
+        return "DuplicatedOrderId";
+    case (lob::OrderBookError::InsufficientQuantity):
+        return "InsufficientQuantity";
+    case (lob::OrderBookError::InvalidQuantity):
+        return "InvalidQuantity";
+    case (lob::OrderBookError::UnknownOrderId):
+        return "UnknownOrderId";
+    default:
+        return "Unknown OrderBookError";
+    }
+}
 } // namespace lob

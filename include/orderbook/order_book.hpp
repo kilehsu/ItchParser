@@ -7,6 +7,7 @@
 #include <optional>
 #include <orderbook/order.hpp>
 #include <orderbook/price_level.hpp>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 namespace lob {
@@ -46,6 +47,7 @@ public:
     [[nodiscard]] bool contains(OrderId id) const;
     [[nodiscard]] std::uint64_t quantity_at(Side side, Price price) const;
     [[nodiscard]] std::vector<Order> orders_at(Side side, Price price) const;
+    [[nodiscard]] static std::string_view error_to_string(OrderBookError error);
 
 private:
     PriceLevels bids_;
