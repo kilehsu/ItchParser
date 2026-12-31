@@ -70,9 +70,12 @@ target_compile_definitions(ItchParser PRIVATE TEST_DATA_DIR="${PROJECT_SOURCE_DI
 add_executable(run_bench src/benchmark/bench.cpp)
 target_link_libraries(run_bench PRIVATE itch benchmark::benchmark_main)
 
-add_executable(order_book_bench src/benchmark/order_book_bench.cpp src/benchmark/event.hpp src/benchmark/event_collector.hpp)
-target_link_libraries(order_book_bench PRIVATE itch orderbook replay benchmark::benchmark_main)
-target_compile_definitions(order_book_bench PRIVATE TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/data")
+add_executable(historical_order_book_bench src/benchmark/historical_order_book_bench.cpp src/benchmark/event.hpp src/benchmark/event_collector.hpp)
+target_link_libraries(historical_order_book_bench PRIVATE itch orderbook replay benchmark::benchmark_main)
+target_compile_definitions(historical_order_book_bench PRIVATE TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/data")
+
+add_executable(order_book_microbench src/benchmark/order_book_microbench.cpp)
+target_link_libraries(order_book_microbench PRIVATE orderbook benchmark::benchmark_main)
 
 enable_testing()
 
