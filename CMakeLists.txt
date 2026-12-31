@@ -70,6 +70,10 @@ target_compile_definitions(ItchParser PRIVATE TEST_DATA_DIR="${PROJECT_SOURCE_DI
 add_executable(run_bench src/benchmark/bench.cpp)
 target_link_libraries(run_bench PRIVATE itch benchmark::benchmark_main)
 
+add_executable(order_book_bench src/benchmark/order_book_bench.cpp src/benchmark/event.hpp src/benchmark/event_collector.hpp)
+target_link_libraries(order_book_bench PRIVATE itch orderbook replay benchmark::benchmark_main)
+target_compile_definitions(order_book_bench PRIVATE TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/data")
+
 enable_testing()
 
 add_executable(util_test tests/util_test.cpp)
