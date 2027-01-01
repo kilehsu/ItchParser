@@ -11,7 +11,8 @@ namespace {
 using namespace lob;
 using enum OrderBookError;
 
-void expect_level(const OrderBook& book, Side side, Price price,
+template <typename Book>
+void expect_level(const Book& book, Side side, Price price,
                   std::initializer_list<Order> expected) {
     SCOPED_TRACE(testing::Message() << "price=" << price << " side="
                                     << (side == Side::BUY ? "buy" : "sell"));
@@ -29,9 +30,10 @@ void expect_level(const OrderBook& book, Side side, Price price,
     EXPECT_EQ(book.quantity_at(side, price), total);
 }
 
+template <typename Book>
 class OrderBookTest : public ::testing::Test {
 protected:
-    OrderBook order_book;
+    Book order_book;
 
     void SetUp() override {
         ASSERT_TRUE(order_book.add(1, Side::BUY, 100, 50).has_value());
@@ -57,8 +59,31 @@ protected:
     }
 };
 
-TEST(OrderBookQueries, EmptyBookHasNoQuotesOrOrders) {
-    const OrderBook book;
+enum class Reduction { Cancel, Execute };
+
+template <typename Book, Reduction Operation>
+struct ReductionConfig {
+    using BookType = Book;
+    static constexpr Reduction operation = Operation;
+};
+
+template <typename... Books>
+struct TestTypes {
+    using OrderBooks = testing::Types<Books...>;
+    using Reductions =
+        testing::Types<ReductionConfig<Books, Reduction::Cancel>...,
+                       ReductionConfig<Books, Reduction::Execute>...>;
+};
+
+using Implementations = TestTypes<OrderBook>;
+
+template <typename Book>
+class OrderBookQueries : public testing::Test {};
+
+TYPED_TEST_SUITE(OrderBookQueries, Implementations::OrderBooks);
+
+TYPED_TEST(OrderBookQueries, EmptyBookHasNoQuotesOrOrders) {
+    const TypeParam book;
     EXPECT_EQ(book.best_bid(), std::nullopt);
     EXPECT_EQ(book.best_ask(), std::nullopt);
     EXPECT_EQ(book.order_count(), 0u);
@@ -67,8 +92,8 @@ TEST(OrderBookQueries, EmptyBookHasNoQuotesOrOrders) {
     expect_level(book, Side::SELL, 100, {});
 }
 
-TEST(OrderBookQueries, SamePriceOnOppositeSidesHasIndependentQueues) {
-    OrderBook book;
+TYPED_TEST(OrderBookQueries, SamePriceOnOppositeSidesHasIndependentQueues) {
+    TypeParam book;
     ASSERT_TRUE(book.add(1, Side::BUY, 100, 10));
     EXPECT_EQ(book.best_ask(), std::nullopt);
     expect_level(book, Side::SELL, 100, {});
@@ -81,164 +106,171 @@ TEST(OrderBookQueries, SamePriceOnOppositeSidesHasIndependentQueues) {
     expect_level(book, Side::SELL, 100, {{2, 20}});
 }
 
-TEST_F(OrderBookTest, SnapshotSurvivesPartialFillAndLevelRemoval) {
-    const auto snapshot = order_book.orders_at(Side::BUY, 99);
-    ASSERT_TRUE(order_book.execute(3, 25));
-    ASSERT_TRUE(order_book.remove(3));
-    expect_level(order_book, Side::BUY, 99, {});
+TYPED_TEST_SUITE(OrderBookTest, Implementations::OrderBooks);
+
+TYPED_TEST(OrderBookTest, SnapshotSurvivesPartialFillAndLevelRemoval) {
+    const auto snapshot = this->order_book.orders_at(Side::BUY, 99);
+    ASSERT_TRUE(this->order_book.execute(3, 25));
+    ASSERT_TRUE(this->order_book.remove(3));
+    expect_level(this->order_book, Side::BUY, 99, {});
     ASSERT_EQ(snapshot.size(), 1u);
     EXPECT_EQ(snapshot.front().id, 3u);
     EXPECT_EQ(snapshot.front().remaining_qty, 100u);
 }
 
-TEST_F(OrderBookTest, AddOrderAddsPriceLevel) {
-    ASSERT_TRUE(order_book.add(0, Side::BUY, 1, 2));
-    EXPECT_EQ(order_book.order_count(), 7u);
-    EXPECT_EQ(order_book.best_bid(), 100u);
-    expect_level(order_book, Side::BUY, 1, {{0, 2}});
+TYPED_TEST(OrderBookTest, AddOrderAddsPriceLevel) {
+    ASSERT_TRUE(this->order_book.add(0, Side::BUY, 1, 2));
+    EXPECT_EQ(this->order_book.order_count(), 7u);
+    EXPECT_EQ(this->order_book.best_bid(), 100u);
+    expect_level(this->order_book, Side::BUY, 1, {{0, 2}});
 }
 
-TEST_F(OrderBookTest, OrdersInFifo) {
-    ASSERT_TRUE(order_book.add(7, Side::BUY, 100, 100));
-    EXPECT_EQ(order_book.order_count(), 7u);
-    expect_level(order_book, Side::BUY, 100, {{1, 50}, {2, 25}, {7, 100}});
+TYPED_TEST(OrderBookTest, OrdersInFifo) {
+    ASSERT_TRUE(this->order_book.add(7, Side::BUY, 100, 100));
+    EXPECT_EQ(this->order_book.order_count(), 7u);
+    expect_level(this->order_book, Side::BUY, 100,
+                 {{1, 50}, {2, 25}, {7, 100}});
 }
 
-TEST_F(OrderBookTest, LevelTotalCanExceedMaximumOrderQuantity) {
-    ASSERT_TRUE(order_book.add(UINT64_MAX, Side::SELL, 102, UINT32_MAX));
-    expect_level(order_book, Side::SELL, 102,
+TYPED_TEST(OrderBookTest, LevelTotalCanExceedMaximumOrderQuantity) {
+    ASSERT_TRUE(this->order_book.add(UINT64_MAX, Side::SELL, 102, UINT32_MAX));
+    expect_level(this->order_book, Side::SELL, 102,
                  {{6, 100}, {UINT64_MAX, UINT32_MAX}});
-    ASSERT_TRUE(order_book.remove(UINT64_MAX));
-    expect_level(order_book, Side::SELL, 102, {{6, 100}});
+    ASSERT_TRUE(this->order_book.remove(UINT64_MAX));
+    expect_level(this->order_book, Side::SELL, 102, {{6, 100}});
 }
 
-TEST_F(OrderBookTest, AddDuplicateOrder) {
-    expect_rejected(order_book.add(1, Side::SELL, 103, 2), DuplicateOrderId);
-    expect_level(order_book, Side::SELL, 103, {});
+TYPED_TEST(OrderBookTest, AddDuplicateOrder) {
+    this->expect_rejected(this->order_book.add(1, Side::SELL, 103, 2),
+                          DuplicateOrderId);
+    expect_level(this->order_book, Side::SELL, 103, {});
 }
 
-TEST_F(OrderBookTest, AddRejectsZeroQuantity) {
-    expect_rejected(order_book.add(7, Side::BUY, 98, 0), InvalidQuantity);
-    expect_level(order_book, Side::BUY, 98, {});
+TYPED_TEST(OrderBookTest, AddRejectsZeroQuantity) {
+    this->expect_rejected(this->order_book.add(7, Side::BUY, 98, 0),
+                          InvalidQuantity);
+    expect_level(this->order_book, Side::BUY, 98, {});
 }
 
-enum class Reduction { Cancel, Execute };
-
-class ReductionTest : public OrderBookTest,
-                      public testing::WithParamInterface<Reduction> {
+template <typename Config>
+class ReductionTest : public OrderBookTest<typename Config::BookType> {
 protected:
     auto reduce(OrderId id, Quantity qty) {
-        return GetParam() == Reduction::Cancel ? order_book.cancel(id, qty)
-                                               : order_book.execute(id, qty);
+        if constexpr (Config::operation == Reduction::Cancel) {
+            return this->order_book.cancel(id, qty);
+        } else {
+            return this->order_book.execute(id, qty);
+        }
     }
 };
 
-TEST_P(ReductionTest, PartialReductionPreservesPriority) {
-    ASSERT_TRUE(reduce(1, 20));
-    EXPECT_EQ(order_book.order_count(), 6u);
-    expect_level(order_book, Side::BUY, 100, {{1, 30}, {2, 25}});
+TYPED_TEST_SUITE(ReductionTest, Implementations::Reductions);
+
+TYPED_TEST(ReductionTest, PartialReductionPreservesPriority) {
+    ASSERT_TRUE(this->reduce(1, 20));
+    EXPECT_EQ(this->order_book.order_count(), 6u);
+    expect_level(this->order_book, Side::BUY, 100, {{1, 30}, {2, 25}});
 }
 
-TEST_P(ReductionTest, FullReductionKeepsOtherOrdersAtLevel) {
-    ASSERT_TRUE(reduce(4, 50));
-    EXPECT_FALSE(order_book.contains(4));
-    EXPECT_EQ(order_book.order_count(), 5u);
-    EXPECT_EQ(order_book.best_ask(), 101u);
-    expect_level(order_book, Side::SELL, 101, {{5, 75}});
+TYPED_TEST(ReductionTest, FullReductionKeepsOtherOrdersAtLevel) {
+    ASSERT_TRUE(this->reduce(4, 50));
+    EXPECT_FALSE(this->order_book.contains(4));
+    EXPECT_EQ(this->order_book.order_count(), 5u);
+    EXPECT_EQ(this->order_book.best_ask(), 101u);
+    expect_level(this->order_book, Side::SELL, 101, {{5, 75}});
 }
 
-TEST_P(ReductionTest, LastReductionRevealsNextBestAsk) {
-    ASSERT_TRUE(reduce(4, 50));
-    ASSERT_TRUE(reduce(5, 25));
-    ASSERT_TRUE(reduce(5, 50));
-    EXPECT_FALSE(order_book.contains(5));
-    EXPECT_EQ(order_book.order_count(), 4u);
-    EXPECT_EQ(order_book.best_ask(), 102u);
-    expect_level(order_book, Side::SELL, 101, {});
+TYPED_TEST(ReductionTest, LastReductionRevealsNextBestAsk) {
+    ASSERT_TRUE(this->reduce(4, 50));
+    ASSERT_TRUE(this->reduce(5, 25));
+    ASSERT_TRUE(this->reduce(5, 50));
+    EXPECT_FALSE(this->order_book.contains(5));
+    EXPECT_EQ(this->order_book.order_count(), 4u);
+    EXPECT_EQ(this->order_book.best_ask(), 102u);
+    expect_level(this->order_book, Side::SELL, 101, {});
 }
 
-TEST_P(ReductionTest, RejectsUnknownOrder) {
-    expect_rejected(reduce(7, 1), UnknownOrderId);
+TYPED_TEST(ReductionTest, RejectsUnknownOrder) {
+    this->expect_rejected(this->reduce(7, 1), UnknownOrderId);
 }
 
-TEST_P(ReductionTest, RejectsZeroQuantity) {
-    expect_rejected(reduce(1, 0), InvalidQuantity);
+TYPED_TEST(ReductionTest, RejectsZeroQuantity) {
+    this->expect_rejected(this->reduce(1, 0), InvalidQuantity);
 }
 
-TEST_P(ReductionTest, RejectsMoreThanOrderEvenWhenLevelHasEnough) {
-    expect_rejected(reduce(1, 51), InsufficientQuantity);
+TYPED_TEST(ReductionTest, RejectsMoreThanOrderEvenWhenLevelHasEnough) {
+    this->expect_rejected(this->reduce(1, 51), InsufficientQuantity);
 }
 
-INSTANTIATE_TEST_SUITE_P(OrderBook, ReductionTest,
-                         testing::Values(Reduction::Cancel, Reduction::Execute),
-                         [](const testing::TestParamInfo<Reduction>& info) {
-                             return info.param == Reduction::Cancel ? "Cancel"
-                                                                    : "Execute";
-                         });
-
-TEST_F(OrderBookTest, RemoveMiddleOrderAfterPartialFillKeepsNeighbors) {
-    ASSERT_TRUE(order_book.add(7, Side::BUY, 100, 40));
-    ASSERT_TRUE(order_book.execute(2, 10));
-    ASSERT_TRUE(order_book.remove(2));
-    EXPECT_FALSE(order_book.contains(2));
-    EXPECT_EQ(order_book.order_count(), 6u);
-    expect_level(order_book, Side::BUY, 100, {{1, 50}, {7, 40}});
+TYPED_TEST(OrderBookTest, RemoveMiddleOrderAfterPartialFillKeepsNeighbors) {
+    ASSERT_TRUE(this->order_book.add(7, Side::BUY, 100, 40));
+    ASSERT_TRUE(this->order_book.execute(2, 10));
+    ASSERT_TRUE(this->order_book.remove(2));
+    EXPECT_FALSE(this->order_book.contains(2));
+    EXPECT_EQ(this->order_book.order_count(), 6u);
+    expect_level(this->order_book, Side::BUY, 100, {{1, 50}, {7, 40}});
 }
 
-TEST_F(OrderBookTest, RemoveLastOrderRevealsNextBestBid) {
-    ASSERT_TRUE(order_book.remove(1));
-    ASSERT_TRUE(order_book.remove(2));
-    EXPECT_EQ(order_book.best_bid(), 99u);
-    EXPECT_EQ(order_book.best_ask(), 101u);
-    expect_level(order_book, Side::BUY, 100, {});
-    ASSERT_TRUE(order_book.remove(3));
-    EXPECT_EQ(order_book.best_bid(), std::nullopt);
+TYPED_TEST(OrderBookTest, RemoveLastOrderRevealsNextBestBid) {
+    ASSERT_TRUE(this->order_book.remove(1));
+    ASSERT_TRUE(this->order_book.remove(2));
+    EXPECT_EQ(this->order_book.best_bid(), 99u);
+    EXPECT_EQ(this->order_book.best_ask(), 101u);
+    expect_level(this->order_book, Side::BUY, 100, {});
+    ASSERT_TRUE(this->order_book.remove(3));
+    EXPECT_EQ(this->order_book.best_bid(), std::nullopt);
 }
 
-TEST_F(OrderBookTest, RemoveRejectsUnknownOrder) {
-    expect_rejected(order_book.remove(7), UnknownOrderId);
+TYPED_TEST(OrderBookTest, RemoveRejectsUnknownOrder) {
+    this->expect_rejected(this->order_book.remove(7), UnknownOrderId);
 }
 
-TEST_F(OrderBookTest, ReplaceAtSamePriceMovesFrontOrderToBack) {
-    ASSERT_TRUE(order_book.replace(1, 7, 100, 80));
-    EXPECT_FALSE(order_book.contains(1));
-    EXPECT_EQ(order_book.order_count(), 6u);
-    expect_level(order_book, Side::BUY, 100, {{2, 25}, {7, 80}});
+TYPED_TEST(OrderBookTest, ReplaceAtSamePriceMovesFrontOrderToBack) {
+    ASSERT_TRUE(this->order_book.replace(1, 7, 100, 80));
+    EXPECT_FALSE(this->order_book.contains(1));
+    EXPECT_EQ(this->order_book.order_count(), 6u);
+    expect_level(this->order_book, Side::BUY, 100, {{2, 25}, {7, 80}});
 }
 
-TEST_F(OrderBookTest, ReplaceAfterFillAppendsNewTotalAtExistingLevel) {
-    ASSERT_TRUE(order_book.execute(6, 30));
-    ASSERT_TRUE(order_book.replace(6, 7, 101, 40));
-    EXPECT_FALSE(order_book.contains(6));
-    EXPECT_EQ(order_book.order_count(), 6u);
-    expect_level(order_book, Side::SELL, 102, {});
-    expect_level(order_book, Side::SELL, 101, {{4, 50}, {5, 75}, {7, 40}});
-    ASSERT_TRUE(order_book.cancel(7, 10));
-    expect_level(order_book, Side::SELL, 101, {{4, 50}, {5, 75}, {7, 30}});
+TYPED_TEST(OrderBookTest, ReplaceAfterFillAppendsNewTotalAtExistingLevel) {
+    ASSERT_TRUE(this->order_book.execute(6, 30));
+    ASSERT_TRUE(this->order_book.replace(6, 7, 101, 40));
+    EXPECT_FALSE(this->order_book.contains(6));
+    EXPECT_EQ(this->order_book.order_count(), 6u);
+    expect_level(this->order_book, Side::SELL, 102, {});
+    expect_level(this->order_book, Side::SELL, 101,
+                 {{4, 50}, {5, 75}, {7, 40}});
+    ASSERT_TRUE(this->order_book.cancel(7, 10));
+    expect_level(this->order_book, Side::SELL, 101,
+                 {{4, 50}, {5, 75}, {7, 30}});
 }
 
-TEST_F(OrderBookTest, ReplaceSoleBestBidCreatesNewLevel) {
-    ASSERT_TRUE(order_book.remove(2));
-    ASSERT_TRUE(order_book.replace(1, 7, 98, 30));
-    EXPECT_EQ(order_book.best_bid(), 99u);
-    EXPECT_EQ(order_book.best_ask(), 101u);
-    expect_level(order_book, Side::BUY, 100, {});
-    expect_level(order_book, Side::BUY, 98, {{7, 30}});
+TYPED_TEST(OrderBookTest, ReplaceSoleBestBidCreatesNewLevel) {
+    ASSERT_TRUE(this->order_book.remove(2));
+    ASSERT_TRUE(this->order_book.replace(1, 7, 98, 30));
+    EXPECT_EQ(this->order_book.best_bid(), 99u);
+    EXPECT_EQ(this->order_book.best_ask(), 101u);
+    expect_level(this->order_book, Side::BUY, 100, {});
+    expect_level(this->order_book, Side::BUY, 98, {{7, 30}});
 }
 
-TEST_F(OrderBookTest, ReplaceRejectsUnknownOrder) {
-    expect_rejected(order_book.replace(8, 7, 99, 10), UnknownOrderId);
+TYPED_TEST(OrderBookTest, ReplaceRejectsUnknownOrder) {
+    this->expect_rejected(this->order_book.replace(8, 7, 99, 10),
+                          UnknownOrderId);
 }
 
-TEST_F(OrderBookTest, ReplaceRejectsZeroQuantity) {
-    expect_rejected(order_book.replace(1, 7, 99, 0), InvalidQuantity);
+TYPED_TEST(OrderBookTest, ReplaceRejectsZeroQuantity) {
+    this->expect_rejected(this->order_book.replace(1, 7, 99, 0),
+                          InvalidQuantity);
 }
 
-TEST_F(OrderBookTest, ReplaceRejectsIdAlreadyOnOtherSide) {
-    expect_rejected(order_book.replace(1, 4, 99, 10), DuplicateOrderId);
+TYPED_TEST(OrderBookTest, ReplaceRejectsIdAlreadyOnOtherSide) {
+    this->expect_rejected(this->order_book.replace(1, 4, 99, 10),
+                          DuplicateOrderId);
 }
 
-TEST_F(OrderBookTest, ReplaceRejectsUnchangedId) {
-    expect_rejected(order_book.replace(1, 1, 99, 10), DuplicateOrderId);
+TYPED_TEST(OrderBookTest, ReplaceRejectsUnchangedId) {
+    this->expect_rejected(this->order_book.replace(1, 1, 99, 10),
+                          DuplicateOrderId);
 }
 } // namespace
